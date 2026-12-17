@@ -1,0 +1,5 @@
+h2o==3.46.0.11
+numpy==1.26.4
+pandas==2.2.3
+PyYAML==6.0.2
+scikit-learn==1.5.2

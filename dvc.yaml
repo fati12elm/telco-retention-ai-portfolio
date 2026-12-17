@@ -1,0 +1,50 @@
+stages:
+  prepare:
+    cmd: python -m src.prepare
+    deps:
+      - data/raw/telco.csv
+      - src/prepare.py
+      - src/common.py
+    params:
+      - seed
+    outs:
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - data/processed/test.csv
+      - data/processed/split_summary.json
+  train:
+    cmd: python -m src.train
+    deps:
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - src/train.py
+      - src/common.py
+      - src/explain.py
+      - src/monitor.py
+      - requirements.txt
+      - requirements-runtime.txt
+    params:
+      - seed
+      - training
+      - campaign
+      - monitoring
+    outs:
+      - artifacts/candidate.joblib
+      - artifacts/candidates.json
+      - artifacts/experiments.csv
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+      - data/processed/test.csv
+      - artifacts/candidate.joblib
+      - artifacts/candidates.json
+      - src/evaluate.py
+      - src/registry.py
+      - src/explain.py
+      - src/train.py
+      - src/common.py
+    params:
+      - criterion
+    outs:
+      - artifacts/evaluation.json
+      - artifacts/MODEL_CARD.md

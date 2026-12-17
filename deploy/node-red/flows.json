@@ -1,0 +1,380 @@
+[
+  {
+    "id": "health",
+    "type": "tab",
+    "label": "Santé Telco"
+  },
+  {
+    "id": "monthly",
+    "type": "tab",
+    "label": "Campagne Prefect"
+  },
+  {
+    "id": "pulse",
+    "type": "inject",
+    "z": "health",
+    "x": 180,
+    "y": 120,
+    "wires": [
+      [
+        "health_url"
+      ]
+    ],
+    "name": "Toutes les 30 secondes",
+    "repeat": "30",
+    "once": true,
+    "onceDelay": 1,
+    "props": []
+  },
+  {
+    "id": "health_url",
+    "type": "function",
+    "z": "health",
+    "x": 400,
+    "y": 120,
+    "wires": [
+      [
+        "check"
+      ]
+    ],
+    "name": "URL de santé",
+    "func": "msg.url = env.get(\"TELCO_HEALTH\"); return msg;",
+    "outputs": 1,
+    "timeout": 0
+  },
+  {
+    "id": "check",
+    "type": "http request",
+    "z": "health",
+    "x": 610,
+    "y": 120,
+    "wires": [
+      [
+        "classify"
+      ]
+    ],
+    "name": "FastAPI local",
+    "method": "GET",
+    "ret": "obj",
+    "url": "",
+    "senderr": true
+  },
+  {
+    "id": "check_error",
+    "type": "catch",
+    "z": "health",
+    "x": 610,
+    "y": 185,
+    "wires": [
+      [
+        "classify"
+      ]
+    ],
+    "name": "Erreur ou délai",
+    "scope": [
+      "check"
+    ]
+  },
+  {
+    "id": "classify",
+    "type": "function",
+    "z": "health",
+    "x": 860,
+    "y": 120,
+    "wires": [
+      []
+    ],
+    "name": "Classer et journaliser",
+    "func": "\nconst body = msg.payload || {};\nconst ok = !msg.error && msg.statusCode === 200 && body.status === \"ok\" &&\n    body.model_loaded === true && String(body.model_version) === env.get(\"TELCO_MODEL_VERSION\");\nconst old = flow.get(\"health\");\nconst current = {available: ok, version: typeof body.model_version === \"string\" ? body.model_version : null,\n  reason: ok ? null : (msg.error ? \"transport\" : (msg.statusCode === 200 ? \"réponse inattendue\" : \"indisponibilité\")),\n  time: new Date().toISOString()};\nflow.set(\"health\", current);\nif (!old || old.available !== current.available || old.reason !== current.reason) {\n    const journal = flow.get(\"events\") || [];\n    current.event = ok ? (old ? \"retour à la normale\" : \"initialisation\") : \"alerte\";\n    journal.unshift(current);\n    flow.set(\"events\", journal.slice(0, 40));\n    if (!ok) node.warn(current);\n    node.status({fill: ok ? \"green\" : \"red\", shape: \"dot\", text: current.event});\n}\nmsg.payload = current;\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0
+  },
+  {
+    "id": "events_in",
+    "type": "http in",
+    "z": "health",
+    "x": 180,
+    "y": 310,
+    "wires": [
+      [
+        "events_out"
+      ]
+    ],
+    "name": "Journal local",
+    "url": "/telco/events",
+    "method": "get"
+  },
+  {
+    "id": "events_out",
+    "type": "function",
+    "z": "health",
+    "x": 400,
+    "y": 310,
+    "wires": [
+      [
+        "events_http"
+      ]
+    ],
+    "name": "Lire le journal",
+    "func": "msg.payload={health:flow.get(\"health\") || null,events:flow.get(\"events\") || [], last_run:global.get(\"telcoLastRun\") || null}; return msg;",
+    "outputs": 1,
+    "timeout": 0
+  },
+  {
+    "id": "events_http",
+    "type": "http response",
+    "z": "health",
+    "x": 860,
+    "y": 310,
+    "wires": [],
+    "name": "JSON"
+  },
+  {
+    "id": "monthly_in",
+    "type": "http in",
+    "z": "monthly",
+    "x": 180,
+    "y": 120,
+    "wires": [
+      [
+        "find_deployment"
+      ]
+    ],
+    "name": "Lancer le lot IBM",
+    "url": "/telco/demo",
+    "method": "post"
+  },
+  {
+    "id": "find_deployment",
+    "type": "function",
+    "z": "monthly",
+    "x": 420,
+    "y": 120,
+    "wires": [
+      [
+        "deployment"
+      ],
+      [
+        "monthly_http"
+      ]
+    ],
+    "name": "Valider le déclenchement",
+    "func": "\nif (Object.keys(msg.payload || {}).length) {\n    msg.statusCode=400; msg.payload={error:\"Ce parcours charge uniquement le lot IBM fixe.\"}; return [null,msg];\n}\nmsg.url=env.get(\"PREFECT_URL\") + \"/deployments/name/\" +\n  encodeURIComponent(\"Telco — démonstration Node-RED\") + \"/demo-ibm\";\nreturn [msg,null];\n",
+    "outputs": 2,
+    "timeout": 0
+  },
+  {
+    "id": "deployment",
+    "type": "http request",
+    "z": "monthly",
+    "x": 650,
+    "y": 120,
+    "wires": [
+      [
+        "trigger"
+      ]
+    ],
+    "method": "GET",
+    "ret": "obj",
+    "url": "",
+    "senderr": true
+  },
+  {
+    "id": "trigger",
+    "type": "function",
+    "z": "monthly",
+    "x": 880,
+    "y": 120,
+    "wires": [
+      [
+        "run"
+      ],
+      [
+        "monthly_http"
+      ]
+    ],
+    "name": "Soumettre une fois par jour",
+    "func": "\nif (msg.statusCode !== 200 || !msg.payload || !msg.payload.id) {\n    msg.statusCode=502; msg.payload={error:\"Déploiement Prefect introuvable.\"}; return [null,msg];\n}\nmsg.url=env.get(\"PREFECT_URL\") + \"/deployments/\" + msg.payload.id + \"/create_flow_run\";\nmsg.headers={\"content-type\":\"application/json\"};\nmsg.payload={idempotency_key:\"telco-node-red-demo-\"+new Date().toISOString().slice(0,10)};\nreturn [msg,null];\n",
+    "outputs": 2,
+    "timeout": 0
+  },
+  {
+    "id": "run",
+    "type": "http request",
+    "z": "monthly",
+    "x": 1110,
+    "y": 120,
+    "wires": [
+      [
+        "report"
+      ]
+    ],
+    "method": "POST",
+    "ret": "obj",
+    "url": "",
+    "senderr": true
+  },
+  {
+    "id": "report",
+    "type": "function",
+    "z": "monthly",
+    "x": 1360,
+    "y": 120,
+    "wires": [
+      [
+        "monthly_http"
+      ]
+    ],
+    "name": "Rendre le statut du lancement",
+    "func": "\nif (msg.statusCode >= 200 && msg.statusCode < 300 && msg.payload && msg.payload.id) {\n    msg.payload={run_id:msg.payload.id,state:msg.payload.state_type,\n        url:\"http://127.0.0.1:4200/runs/flow-run/\" + msg.payload.id};\n    global.set(\"telcoLastRun\", msg.payload);\n    msg.statusCode=202;\n} else {\n    msg.statusCode=502; msg.payload={error:\"Impossible de joindre ou déclencher Prefect.\"}; node.warn(msg.payload.error);\n}\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0
+  },
+  {
+    "id": "monthly_catch",
+    "type": "catch",
+    "z": "monthly",
+    "x": 180,
+    "y": 210,
+    "wires": [
+      [
+        "fail"
+      ]
+    ],
+    "scope": [
+      "deployment",
+      "run",
+      "get_status"
+    ]
+  },
+  {
+    "id": "fail",
+    "type": "function",
+    "z": "monthly",
+    "x": 420,
+    "y": 210,
+    "wires": [
+      [
+        "monthly_http"
+      ]
+    ],
+    "name": "Erreur Prefect",
+    "func": "msg.statusCode=502; msg.payload={error:\"Transport Prefect indisponible.\"}; return msg;",
+    "outputs": 1,
+    "timeout": 0
+  },
+  {
+    "id": "monthly_http",
+    "type": "http response",
+    "z": "monthly",
+    "x": 1590,
+    "y": 240,
+    "wires": [],
+    "name": "JSON"
+  },
+  {
+    "id": "status_in",
+    "type": "http in",
+    "z": "monthly",
+    "x": 180,
+    "y": 335,
+    "wires": [
+      [
+        "status_url"
+      ]
+    ],
+    "url": "/telco/runs/:id",
+    "method": "get"
+  },
+  {
+    "id": "status_url",
+    "type": "function",
+    "z": "monthly",
+    "x": 420,
+    "y": 335,
+    "wires": [
+      [
+        "get_status"
+      ],
+      [
+        "monthly_http"
+      ]
+    ],
+    "name": "Valider l’identifiant",
+    "func": "\nconst id=msg.req.params.id;\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) {\n    msg.statusCode=400; msg.payload={error:\"Identifiant invalide.\"}; return [null,msg];\n}\nmsg.url=env.get(\"PREFECT_URL\") + \"/flow_runs/\" + id;\nreturn [msg,null];\n",
+    "outputs": 2,
+    "timeout": 0
+  },
+  {
+    "id": "get_status",
+    "type": "http request",
+    "z": "monthly",
+    "x": 650,
+    "y": 335,
+    "wires": [
+      [
+        "status_result"
+      ]
+    ],
+    "method": "GET",
+    "ret": "obj",
+    "url": "",
+    "senderr": true
+  },
+  {
+    "id": "status_result",
+    "type": "function",
+    "z": "monthly",
+    "x": 880,
+    "y": 335,
+    "wires": [
+      [
+        "monthly_http"
+      ]
+    ],
+    "name": "Lire l’état Prefect",
+    "func": "\nif (msg.statusCode !== 200 || !msg.payload || !msg.payload.id) {\n    msg.statusCode=502; msg.payload={error:\"Exécution Prefect indisponible.\"}; return msg;\n}\nconst state=msg.payload.state_type;\nconst id=msg.payload.id;\nif (state===\"FAILED\" || state===\"CRASHED\") node.warn(\"Échec Prefect \"+id);\nmsg.payload={run_id:id,state:state,url:\"http://127.0.0.1:4200/runs/flow-run/\"+id};\nglobal.set(\"telcoLastRun\", msg.payload);\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0
+  },
+  {
+    "id": "health-check-note",
+    "type": "comment",
+    "z": "health",
+    "name": "Sonde FastAPI toutes les 30 s · contrôle de version et transition d’état",
+    "info": "",
+    "x": 320,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "health-log-note",
+    "type": "comment",
+    "z": "health",
+    "name": "Journal local · événements, dernière sonde et état courant",
+    "info": "",
+    "x": 320,
+    "y": 255,
+    "wires": []
+  },
+  {
+    "id": "prefect-run-note",
+    "type": "comment",
+    "z": "monthly",
+    "name": "Lancement du lot IBM · validation et clé d’idempotence quotidienne",
+    "info": "",
+    "x": 320,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "prefect-status-note",
+    "type": "comment",
+    "z": "monthly",
+    "name": "Consultation · validation de l’identifiant et lecture du statut Prefect",
+    "info": "",
+    "x": 320,
+    "y": 280,
+    "wires": []
+  }
+]

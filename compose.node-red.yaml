@@ -1,0 +1,24 @@
+services:
+  node-red:
+    image: nodered/node-red:4.1.7
+    ports:
+      - '127.0.0.1:1880:1880'
+    environment:
+      TELCO_HEALTH: http://api:8000/health
+      PREFECT_URL: http://host.docker.internal:4200/api
+      TELCO_MODEL_VERSION: '2'
+    volumes:
+      - node_red_data:/data
+      - ./deploy/node-red/settings.js:/opt/telco/settings.js:ro
+      - ./deploy/node-red/flows.json:/data/flows.json:ro
+    command: ["--userDir", "/data", "--settings", "/opt/telco/settings.js"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:1880/telco/events').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  node_red_data:

@@ -1,0 +1,21 @@
+customerID,tenure,MonthlyCharges,TotalCharges,Contract,InternetService,PaymentMethod,TechSupport,OnlineSecurity,PaperlessBilling,SeniorCitizen
+EXEMPLE-01,1,82.5,82.5,Month-to-month,Fiber optic,Electronic check,No,No,Yes,0
+EXEMPLE-02,4,84.5,338.0,Month-to-month,Fiber optic,Electronic check,No,No,Yes,1
+EXEMPLE-03,7,86.5,605.5,Month-to-month,Fiber optic,Electronic check,No,No,Yes,0
+EXEMPLE-04,10,88.5,885.0,Month-to-month,Fiber optic,Electronic check,No,No,Yes,1
+EXEMPLE-05,13,90.5,1176.5,Month-to-month,Fiber optic,Electronic check,No,No,Yes,0
+EXEMPLE-06,16,92.5,1480.0,Month-to-month,Fiber optic,Electronic check,No,No,Yes,1
+EXEMPLE-07,19,94.5,1795.5,Month-to-month,Fiber optic,Electronic check,No,No,Yes,0
+EXEMPLE-08,22,96.5,2123.0,Month-to-month,Fiber optic,Electronic check,No,No,Yes,1
+EXEMPLE-09,25,98.5,2462.5,Month-to-month,Fiber optic,Electronic check,No,No,Yes,0
+EXEMPLE-10,28,100.5,2814.0,Month-to-month,Fiber optic,Electronic check,No,No,Yes,1
+EXEMPLE-11,31,40.5,1255.5,One year,DSL,Electronic check,Yes,Yes,Yes,0
+EXEMPLE-12,34,42.0,1428.0,One year,DSL,Electronic check,Yes,Yes,Yes,1
+EXEMPLE-13,37,43.5,1609.5,One year,DSL,Electronic check,Yes,Yes,Yes,0
+EXEMPLE-14,40,45.0,1800.0,One year,DSL,Electronic check,Yes,Yes,Yes,1
+EXEMPLE-15,43,46.5,1999.5,One year,DSL,Electronic check,Yes,Yes,Yes,0
+EXEMPLE-16,46,48.0,2208.0,Two year,DSL,Electronic check,Yes,Yes,Yes,1
+EXEMPLE-17,49,49.5,2425.5,Two year,DSL,Electronic check,Yes,Yes,Yes,0
+EXEMPLE-18,52,51.0,2652.0,Two year,DSL,Electronic check,Yes,Yes,Yes,1
+EXEMPLE-19,55,52.5,2887.5,Two year,DSL,Electronic check,Yes,Yes,Yes,0
+EXEMPLE-20,58,54.0,3132.0,Two year,DSL,Electronic check,Yes,Yes,Yes,1

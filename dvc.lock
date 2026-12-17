@@ -1,0 +1,148 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m src.prepare
+    deps:
+    - path: data/raw/telco.csv
+      hash: md5
+      md5: cf8ebe361c91add5fea2706d2316b12e
+      size: 1041671
+    - path: src/common.py
+      hash: md5
+      md5: 8525f241ddd359793a44cf0d99dfc4d4
+      size: 2313
+    - path: src/prepare.py
+      hash: md5
+      md5: f27caf8ce9aec6593bf5c2f9251424c7
+      size: 1593
+    params:
+      params.yaml:
+        seed: 42
+    outs:
+    - path: data/processed/split_summary.json
+      hash: md5
+      md5: af3ab8a284eadd48c406e68455950f56
+      size: 359
+    - path: data/processed/test.csv
+      hash: md5
+      md5: b2b8db5c9473127b21f66d79ac52b760
+      size: 145447
+    - path: data/processed/train.csv
+      hash: md5
+      md5: b51a47abb31be2ae2b237498aa843952
+      size: 435978
+    - path: data/processed/val.csv
+      hash: md5
+      md5: 7777d6be36f8a4807df3ec2e3ca09939
+      size: 144730
+  train:
+    cmd: python -m src.train
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: b51a47abb31be2ae2b237498aa843952
+      size: 435978
+    - path: data/processed/val.csv
+      hash: md5
+      md5: 7777d6be36f8a4807df3ec2e3ca09939
+      size: 144730
+    - path: requirements-runtime.txt
+      hash: md5
+      md5: ac3a7583bf7d65211d302a871f999f52
+      size: 148
+    - path: requirements.txt
+      hash: md5
+      md5: 89adb89514ab9d4d4d80ea0547b9a60e
+      size: 289
+    - path: src/common.py
+      hash: md5
+      md5: 8525f241ddd359793a44cf0d99dfc4d4
+      size: 2313
+    - path: src/explain.py
+      hash: md5
+      md5: ccc6a6666f6f2706d55499c47d72dcd9
+      size: 874
+    - path: src/monitor.py
+      hash: md5
+      md5: 251b3e551992d236fc8579fa8c7acdfe
+      size: 2522
+    - path: src/train.py
+      hash: md5
+      md5: 2fe99e93af53193a49ce6a4511d94773
+      size: 5952
+    params:
+      params.yaml:
+        campaign:
+          budget_mad: 10000
+          offer_cost_mad: 50
+          margin_per_month_mad: 100
+          months: 6
+          assumed_retention_effect: 0.25
+        monitoring:
+          numeric_psi_threshold: 0.2
+          categorical_tvd_threshold: 0.15
+        seed: 42
+        training:
+          automl_seconds: 30
+    outs:
+    - path: artifacts/candidate.joblib
+      hash: md5
+      md5: 4b55c7ba570475f5522a56d40d8ac9c3
+      size: 850362
+    - path: artifacts/candidates.json
+      hash: md5
+      md5: 7611a8413cff5856882395eb1087191a
+      size: 677
+    - path: artifacts/experiments.csv
+      hash: md5
+      md5: 5be92bf552a979d83768968ae6904251
+      size: 3096
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+    - path: artifacts/candidate.joblib
+      hash: md5
+      md5: 4b55c7ba570475f5522a56d40d8ac9c3
+      size: 850362
+    - path: artifacts/candidates.json
+      hash: md5
+      md5: 7611a8413cff5856882395eb1087191a
+      size: 677
+    - path: data/processed/test.csv
+      hash: md5
+      md5: b2b8db5c9473127b21f66d79ac52b760
+      size: 145447
+    - path: src/common.py
+      hash: md5
+      md5: 8525f241ddd359793a44cf0d99dfc4d4
+      size: 2313
+    - path: src/evaluate.py
+      hash: md5
+      md5: 05892c757ebd8f97635f5bf8bdb0fb13
+      size: 5999
+    - path: src/explain.py
+      hash: md5
+      md5: ccc6a6666f6f2706d55499c47d72dcd9
+      size: 874
+    - path: src/registry.py
+      hash: md5
+      md5: 9cc5617e9f938acee0c3008e0edd0ee3
+      size: 9253
+    - path: src/train.py
+      hash: md5
+      md5: 2fe99e93af53193a49ce6a4511d94773
+      size: 5952
+    params:
+      params.yaml:
+        criterion:
+          average_precision_min: 0.45
+          f1_min: 0.55
+    outs:
+    - path: artifacts/MODEL_CARD.md
+      hash: md5
+      md5: cce300980c87c771efad2937134ff2b9
+      size: 1662
+    - path: artifacts/evaluation.json
+      hash: md5
+      md5: 9aa87427981aa03ca8452f794f781fa6
+      size: 3737

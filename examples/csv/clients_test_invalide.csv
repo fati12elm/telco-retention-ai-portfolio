@@ -1,0 +1,2 @@
+customerID,tenure,MonthlyCharges,TotalCharges,Contract,InternetService,PaymentMethod,TechSupport,OnlineSecurity,PaperlessBilling,SeniorCitizen
+EXEMPLE-01,-1,82.5,82.5,CATEGORIE_INVALIDE,Fiber optic,Electronic check,No,No,Yes,0

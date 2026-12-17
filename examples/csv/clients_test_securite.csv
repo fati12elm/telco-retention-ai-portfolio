@@ -1,0 +1,3 @@
+customerID,tenure,MonthlyCharges,TotalCharges,Contract,InternetService,PaymentMethod,TechSupport,OnlineSecurity,PaperlessBilling,SeniorCitizen
+=1+1,1,82.5,82.5,Month-to-month,Fiber optic,Electronic check,No,No,Yes,0
+EXEMPLE-02,4,84.5,338.0,Month-to-month,Fiber optic,Electronic check,No,No,Yes,1

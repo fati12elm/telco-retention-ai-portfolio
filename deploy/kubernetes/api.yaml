@@ -1,0 +1,64 @@
+# Complément TP09. Le PVC doit contenir l’export du modèle validé.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telco-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: telco-api
+  template:
+    metadata:
+      labels:
+        app: telco-api
+    spec:
+      containers:
+        - name: api
+          image: telcochurn_mlops-api:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            - name: CHURN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: telco-api
+                  key: CHURN_API_KEY
+            - name: CHURN_MODEL_PATH
+              value: /app/artifacts/active.joblib
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: model
+              mountPath: /app/artifacts
+              readOnly: true
+      volumes:
+        - name: model
+          persistentVolumeClaim:
+            claimName: telco-model
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: telco-api
+spec:
+  selector:
+    app: telco-api
+  ports:
+    - port: 8000
+      targetPort: 8000

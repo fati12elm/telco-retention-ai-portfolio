@@ -1,0 +1,29 @@
+services:
+  api:
+    build: .
+    env_file: .env
+    environment:
+      CHURN_MODEL_PATH: /app/artifacts/active.joblib
+      CHURN_MONITOR_PATH: /app/artifacts/monitor.json
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+    ports:
+      - '127.0.0.1:8000:8000'
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    env_file: .env
+    environment:
+      API_URL: http://api:8000
+      PREFECT_STATUS_URL: http://host.docker.internal:4200/api
+      NODE_RED_STATUS_URL: http://node-red:1880
+    volumes:
+      - ./reports:/app/reports:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8501:8501'
+    restart: unless-stopped

@@ -1,0 +1,200 @@
+name: telco-production
+x-defaults: &defaults
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: {max-size: '10m', max-file: '3'}
+services:
+  accounts-db:
+    <<: *defaults
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_USER: telco
+      POSTGRES_DB: telco_accounts
+      POSTGRES_PASSWORD_FILE: /run/secrets/AUTH_DB_PASSWORD
+    secrets: [AUTH_DB_PASSWORD]
+    networks: [accounts]
+    volumes: [accounts:/var/lib/postgresql/data]
+    mem_limit: 768m
+    healthcheck:
+      test: [CMD, pg_isready, -U, telco, -d, telco_accounts]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  migrate:
+    <<: *defaults
+    restart: 'no'
+    image: telco-api:production
+    build: {context: ., args: {TELCO_PRODUCTION_SECURITY: "1"}}
+    entrypoint: [/bin/sh, /opt/load-secrets.sh]
+    command: [alembic, upgrade, head]
+    volumes: [./deploy/production/load-secrets.sh:/opt/load-secrets.sh:ro]
+    secrets: [AUTH_DB_PASSWORD]
+    networks: [accounts]
+    depends_on:
+      accounts-db: {condition: service_healthy}
+  api:
+    <<: *defaults
+    image: telco-api:production
+    build: {context: ., args: {TELCO_PRODUCTION_SECURITY: "1"}}
+    entrypoint: [/bin/sh, /opt/load-secrets.sh]
+    command: [uvicorn, api.main:app, --host, 0.0.0.0, --port, '8000', --no-access-log, --forwarded-allow-ips, '172.30.91.5']
+    environment:
+      TELCO_ACCOUNTS: '1'
+      AUTH_ORIGIN: https://${TELCO_PUBLIC_HOST:?}
+      AUTH_SMTP_PROFILE: gmail
+      AUTH_SMTP_HOST: smtp.gmail.com
+      AUTH_SMTP_PORT: '587'
+      AUTH_SMTP_MODE: starttls
+      CHURN_MODEL_PATH: /app/artifacts/active.joblib
+      CHURN_MONITOR_PATH: /app/artifacts/monitor.json
+      MOBILE_REPORTS_DIR: /app/mobile-reports
+      MOBILE_NODE_RED_URL: http://node-red:1880
+      MOBILE_PREFECT_URL: http://prefect:4200/api
+    secrets: [AUTH_DB_PASSWORD, AUTH_OTP_SECRET, CHURN_API_KEY, AUTH_SMTP_USER, AUTH_SMTP_PASSWORD, AUTH_OIDC_GOOGLE_CLIENT_ID, AUTH_OIDC_GOOGLE_CLIENT_SECRET, AUTH_MOBILE_GOOGLE_CLIENT_ID, AUTH_MOBILE_GOOGLE_CLIENT_SECRET, AUTH_MOBILE_GOOGLE_ANDROID_CLIENT_ID]
+    volumes:
+      - ./deploy/production/load-secrets.sh:/opt/load-secrets.sh:ro
+      - ./artifacts:/app/artifacts:ro
+      - ./reports:/app/mobile-reports:ro
+    networks: [accounts, proxy, ops, egress]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    mem_limit: 1g
+  web:
+    <<: *defaults
+    build: {context: ., dockerfile: Dockerfile.web, args: {TELCO_PRODUCTION_SECURITY: "1"}}
+    command: [streamlit, run, webapp/app.py, --server.address=0.0.0.0, --server.baseUrlPath=espace, --server.headless=true, --client.showErrorDetails=none]
+    environment:
+      API_URL: http://api:8000
+      TELCO_ACCOUNTS: '1'
+      PREFECT_STATUS_URL: http://prefect:4200/api
+      NODE_RED_STATUS_URL: http://node-red:1880
+    volumes: [./reports:/app/reports:ro]
+    networks: [proxy, ops]
+    mem_limit: 1g
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/espace/_stcore/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+  portal:
+    <<: *defaults
+    image: nginx:1.28.0-alpine
+    environment: {TELCO_PUBLIC_HOST: '${TELCO_PUBLIC_HOST:?}'}
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./deploy/production/site.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${TELCO_ACME_DIR:?}:/var/www/acme:ro
+      - ${TELCO_TLS_DIR:?}:/etc/letsencrypt:ro
+    networks:
+      proxy: {ipv4_address: 172.30.91.5}
+      egress: {}
+    depends_on:
+      api: {condition: service_healthy}
+      web: {condition: service_healthy}
+    mem_limit: 256m
+    healthcheck:
+      test: [CMD, nginx, -t]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+  prefect:
+    <<: *defaults
+    image: telco-ops:production
+    build: {context: ., dockerfile: deploy/production/Dockerfile.ops}
+    command: [prefect, server, start, --host, 0.0.0.0]
+    environment: {PREFECT_HOME: /home/appuser/.prefect, PREFECT_SERVER_ANALYTICS_ENABLED: 'false'}
+    volumes: [prefect:/home/appuser/.prefect]
+    networks: [ops]
+    mem_limit: 1g
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4200/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+  scheduler:
+    <<: *defaults
+    image: telco-ops:production
+    command: [python, -m, scripts.prefect_monthly, --serve]
+    environment:
+      PREFECT_API_URL: http://prefect:4200/api
+      TELCO_WORKFLOW_PYTHON: /opt/scoring/bin/python
+      TELCO_WORKFLOW_CONTINUE_SCHEDULE: '1'
+      TELCO_WORKFLOW_NODE_RED_DEMO: '1'
+      TZ: Africa/Casablanca
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+      - ./reports:/app/reports
+      - ${TELCO_INCOMING_DIR:?}:/app/data/incoming:ro
+    networks: [ops]
+    depends_on:
+      prefect: {condition: service_healthy}
+    mem_limit: 1g
+  node-red:
+    <<: *defaults
+    image: nodered/node-red:4.1.7
+    command: [--userDir, /data, --settings, /opt/telco/settings.js]
+    environment:
+      TELCO_HEALTH: http://api:8000/health
+      PREFECT_URL: http://prefect:4200/api
+      TELCO_MODEL_VERSION: '${TELCO_MODEL_VERSION:-2}'
+    volumes:
+      - node-red:/data
+      - ./deploy/node-red/settings.js:/opt/telco/settings.js:ro
+      - ./deploy/node-red/flows.json:/data/flows.json:ro
+    networks: [ops]
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:1880/telco/events').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+  mlflow:
+    <<: *defaults
+    profiles: [experimentation]
+    image: ghcr.io/mlflow/mlflow:v2.22.0
+    command: [mlflow, server, --backend-store-uri, 'sqlite:////state/mlflow.db', --artifacts-destination, /state/artifacts, --host, 0.0.0.0, --workers, '1']
+    networks: [registry]
+    volumes: [mlflow:/state]
+    mem_limit: 1g
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 6
+networks:
+  accounts: {internal: true}
+  proxy:
+    internal: true
+    ipam:
+      config: [{subnet: 172.30.91.0/24}]
+  ops: {internal: true}
+  registry: {internal: true}
+  egress: {}
+volumes:
+  accounts: {}
+  prefect: {}
+  node-red: {}
+  mlflow: {}
+secrets:
+  AUTH_DB_PASSWORD:
+    file: ${TELCO_SECRET_DIR:?}/AUTH_DB_PASSWORD
+  AUTH_OTP_SECRET:
+    file: ${TELCO_SECRET_DIR:?}/AUTH_OTP_SECRET
+  CHURN_API_KEY:
+    file: ${TELCO_SECRET_DIR:?}/CHURN_API_KEY
+  AUTH_SMTP_USER:
+    file: ${TELCO_SECRET_DIR:?}/AUTH_SMTP_USER
+  AUTH_SMTP_PASSWORD:
+    file: ${TELCO_SECRET_DIR:?}/AUTH_SMTP_PASSWORD
+  AUTH_OIDC_GOOGLE_CLIENT_ID:
+    file: ${TELCO_SECRET_DIR:?}/AUTH_OIDC_GOOGLE_CLIENT_ID
+  AUTH_OIDC_GOOGLE_CLIENT_SECRET:
+    file: ${TELCO_SECRET_DIR:?}/AUTH_OIDC_GOOGLE_CLIENT_SECRET
+  AUTH_MOBILE_GOOGLE_CLIENT_ID:
+    file: ${TELCO_SECRET_DIR:?}/AUTH_MOBILE_GOOGLE_CLIENT_ID
+  AUTH_MOBILE_GOOGLE_CLIENT_SECRET:
+    file: ${TELCO_SECRET_DIR:?}/AUTH_MOBILE_GOOGLE_CLIENT_SECRET
+  AUTH_MOBILE_GOOGLE_ANDROID_CLIENT_ID:
+    file: ${TELCO_SECRET_DIR:?}/AUTH_MOBILE_GOOGLE_ANDROID_CLIENT_ID

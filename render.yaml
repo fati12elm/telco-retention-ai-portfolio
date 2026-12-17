@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: telco-retention-ai
+    runtime: docker
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: "off"
+    dockerfilePath: ./deploy/cloud/Dockerfile
+    healthCheckPath: /v1/mobile/health
+    envVars:
+      - key: AUTH_DATABASE_URL
+        sync: false
+      - key: AUTH_OTP_SECRET
+        sync: false
+      - key: CHURN_API_KEY
+        sync: false
+      - key: AUTH_MAIL_TRANSPORT
+        value: gmail-api
+      - key: AUTH_GMAIL_FROM
+        sync: false
+      - key: AUTH_GMAIL_CLIENT_ID
+        sync: false
+      - key: AUTH_GMAIL_CLIENT_SECRET
+        sync: false
+      - key: AUTH_GMAIL_REFRESH_TOKEN
+        sync: false
+      - key: AUTH_OIDC_GOOGLE_CLIENT_ID
+        sync: false
+      - key: AUTH_OIDC_GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: AUTH_MOBILE_GOOGLE_CLIENT_ID
+        sync: false
+      - key: AUTH_MOBILE_GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: AUTH_MOBILE_GOOGLE_ANDROID_CLIENT_ID
+        sync: false

@@ -1,0 +1,13 @@
+FROM python:3.11-slim
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PATH=/opt/prefect/bin:$PATH
+COPY constraints-docker.txt requirements-runtime.txt requirements-prefect-lock.txt requirements-auth.txt ./
+RUN python -m venv /opt/prefect && /opt/prefect/bin/pip install --no-cache-dir -r requirements-prefect-lock.txt \
+ && python -m venv /opt/scoring && /opt/scoring/bin/pip install --no-cache-dir -r requirements-runtime.txt -r requirements-auth.txt -c constraints-docker.txt \
+ && useradd --create-home --uid 10001 appuser
+COPY scripts ./scripts
+COPY api ./api
+COPY branding ./branding
+COPY src ./src
+COPY params.yaml ./
+USER appuser

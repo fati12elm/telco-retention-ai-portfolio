@@ -1,0 +1,20 @@
+# Standalone SMTP host. Never load this file on the application host.
+services:
+  postfix:
+    build: .
+    environment:
+      POSTFIX_HOSTNAME: ${POSTFIX_HOSTNAME:?Définir POSTFIX_HOSTNAME}
+      POSTFIX_DOMAIN: ${POSTFIX_DOMAIN:?Définir POSTFIX_DOMAIN}
+      POSTFIX_FROM: ${POSTFIX_FROM:?Définir POSTFIX_FROM}
+      POSTFIX_ENVELOPE_FROM: ${POSTFIX_ENVELOPE_FROM:?Définir POSTFIX_ENVELOPE_FROM}
+      POSTFIX_DKIM_SELECTOR: ${POSTFIX_DKIM_SELECTOR:?Définir POSTFIX_DKIM_SELECTOR}
+      POSTFIX_DELIVERY: direct
+      POSTFIX_SUBMISSION: mtls
+    ports:
+      - '${POSTFIX_LISTEN_IPV4:?Définir POSTFIX_LISTEN_IPV4}:587:587'
+    volumes:
+      - postfix_queue:/var/spool/postfix
+      - ${POSTFIX_SECRETS_DIR:?Définir POSTFIX_SECRETS_DIR}:/run/postfix-secrets:ro
+    restart: unless-stopped
+volumes:
+  postfix_queue:

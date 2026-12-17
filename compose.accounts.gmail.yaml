@@ -1,0 +1,15 @@
+# Load only this SMTP overlay with compose.accounts.yaml.
+services:
+  api:
+    environment:
+      AUTH_SMTP_PROFILE: gmail
+      AUTH_SMTP_HOST: smtp.gmail.com
+      AUTH_SMTP_PORT: '587'
+      AUTH_SMTP_MODE: starttls
+      AUTH_SMTP_USER: ${AUTH_SMTP_USER:?Renseigner AUTH_SMTP_USER dans .env}
+      AUTH_SMTP_PASSWORD: ${AUTH_SMTP_PASSWORD:?Renseigner le mot de passe application dans .env}
+      AUTH_SMTP_FROM: ${AUTH_SMTP_USER:?Renseigner AUTH_SMTP_USER dans .env}
+      AUTH_SMTP_ENVELOPE_FROM: ${AUTH_SMTP_USER:?Renseigner AUTH_SMTP_USER dans .env}
+      AUTH_SMTP_DISPLAY_NAME: TELCO RETENTION AI
+      AUTH_SMTP_TIMEOUT: ${AUTH_SMTP_TIMEOUT:-8}
+      AUTH_ALLOW_TEST_EMAIL: '0'

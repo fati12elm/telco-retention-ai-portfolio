@@ -1,0 +1,15 @@
+seed: 42
+criterion:
+  average_precision_min: 0.45
+  f1_min: 0.55
+training:
+  automl_seconds: 30
+campaign:
+  budget_mad: 10000
+  offer_cost_mad: 50
+  margin_per_month_mad: 100
+  months: 6
+  assumed_retention_effect: 0.25
+monitoring:
+  numeric_psi_threshold: 0.20
+  categorical_tvd_threshold: 0.15

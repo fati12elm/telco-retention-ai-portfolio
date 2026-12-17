@@ -1,0 +1,11 @@
+-r requirements-runtime.txt
+-r requirements-ui.txt
+mlflow==2.22.0
+# MLflow 2.22 imports a connection pool removed in SQLAlchemy 2.1.
+SQLAlchemy>=2.0,<2.1
+dvc==3.59.2
+# DVC 3.59.2 imports a symbol removed from pathspec 1.x.
+pathspec==0.12.1
+flaml[automl]==2.3.3
+pytest==8.3.5
+httpx==0.28.1

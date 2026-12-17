@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+for key in AUTH_DB_PASSWORD AUTH_OTP_SECRET CHURN_API_KEY AUTH_SMTP_USER AUTH_SMTP_PASSWORD AUTH_OIDC_GOOGLE_CLIENT_ID AUTH_OIDC_GOOGLE_CLIENT_SECRET AUTH_MOBILE_GOOGLE_CLIENT_ID AUTH_MOBILE_GOOGLE_CLIENT_SECRET AUTH_MOBILE_GOOGLE_ANDROID_CLIENT_ID; do
+    file="/run/secrets/$key"
+    if [ -f "$file" ]; then
+        export "$key=$(cat "$file")"
+    fi
+done
+if [ -n "${AUTH_SMTP_USER:-}" ]; then
+    export AUTH_SMTP_FROM="$AUTH_SMTP_USER" AUTH_SMTP_ENVELOPE_FROM="$AUTH_SMTP_USER"
+fi
+exec "$@"

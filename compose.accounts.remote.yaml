@@ -1,0 +1,20 @@
+# Use instead of the development or local Postfix overlay.
+services:
+  api:
+    environment:
+      AUTH_SMTP_PROFILE: remote
+      AUTH_SMTP_HOST: ${POSTFIX_HOSTNAME:?Définir POSTFIX_HOSTNAME}
+      AUTH_SMTP_PORT: '587'
+      AUTH_SMTP_MODE: starttls
+      AUTH_SMTP_FROM: ${POSTFIX_FROM:?Définir POSTFIX_FROM}
+      AUTH_SMTP_ENVELOPE_FROM: ${POSTFIX_ENVELOPE_FROM:?Définir POSTFIX_ENVELOPE_FROM}
+      AUTH_SMTP_DISPLAY_NAME: ${AUTH_SMTP_DISPLAY_NAME:-TELCO RETENTION AI}
+      AUTH_SMTP_TIMEOUT: ${AUTH_SMTP_TIMEOUT:-5}
+      AUTH_SMTP_CA_FILE: /run/mail-client/server-ca.crt
+      AUTH_SMTP_CLIENT_CERT_FILE: /run/mail-client/client.crt
+      AUTH_SMTP_CLIENT_KEY_FILE: /run/mail-client/client.key
+      AUTH_SMTP_USER: ''
+      AUTH_SMTP_PASSWORD: ''
+      AUTH_ALLOW_TEST_EMAIL: '0'
+    volumes:
+      - ${AUTH_SMTP_CLIENT_DIR:?Définir AUTH_SMTP_CLIENT_DIR}:/run/mail-client:ro

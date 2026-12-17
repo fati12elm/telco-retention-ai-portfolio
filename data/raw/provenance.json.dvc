@@ -1,0 +1,5 @@
+outs:
+- md5: a2ffb0477d0b2956808286b8fe101991
+  size: 641
+  hash: md5
+  path: provenance.json

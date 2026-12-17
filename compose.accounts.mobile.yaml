@@ -1,0 +1,9 @@
+# Allowlisted read-only documents used by the native Android client.
+services:
+  api:
+    environment:
+      MOBILE_REPORTS_DIR: /app/mobile-reports
+      MOBILE_NODE_RED_URL: http://node-red:1880
+      MOBILE_PREFECT_URL: http://host.docker.internal:4200/api
+    volumes:
+      - ./reports:/app/mobile-reports:ro

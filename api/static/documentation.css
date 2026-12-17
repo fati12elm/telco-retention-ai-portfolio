@@ -1,0 +1,23 @@
+body { margin:0; background:var(--surface); color:var(--ink); font-family:var(--font); }
+.telco-doc-header {
+  box-sizing:border-box; display:flex; align-items:center; flex-wrap:wrap; gap:.8rem;
+  min-height:64px; padding:.65rem clamp(.9rem,4vw,3rem); background:var(--deep);
+  color:var(--white); border-bottom:3px solid var(--red);
+}
+.telco-doc-header img { flex:none; }
+.telco-doc-header strong { letter-spacing:.045em; }
+.telco-doc-header span {
+  padding:.2rem 0 .2rem .8rem; border-inline-start:1px solid var(--silver);
+  font-size:.875rem; color:var(--silver-light);
+}
+.swagger-ui .info .title, .swagger-ui .opblock-tag, .swagger-ui .model-title { color:var(--blue); }
+.swagger-ui .opblock, .swagger-ui section.models { border-radius:10px; box-shadow:none; }
+.swagger-ui .info { margin:2rem 0; }
+.swagger-ui .btn.authorize {
+  color:var(--dark-red); background:var(--red-light); border:1px solid var(--red);
+}
+.swagger-ui .btn.authorize svg { fill:var(--dark-red); }
+.swagger-ui .btn.execute { background:var(--blue); border-color:var(--blue); }
+.swagger-ui .highlight-code pre { line-height:1.5; }
+.swagger-ui :is(button,a,input):focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
+.telco-redoc { background:var(--white); }

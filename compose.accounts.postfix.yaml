@@ -1,0 +1,59 @@
+# Use instead of compose.accounts.dev.yaml for direct SMTP.
+services:
+  api:
+    environment:
+      AUTH_SMTP_PROFILE: direct
+      AUTH_SMTP_HOST: postfix
+      AUTH_SMTP_PORT: '25'
+      AUTH_SMTP_MODE: starttls
+      AUTH_SMTP_FROM: ${POSTFIX_FROM:?Définir POSTFIX_FROM}
+      AUTH_SMTP_ENVELOPE_FROM: ${POSTFIX_ENVELOPE_FROM:?Définir POSTFIX_ENVELOPE_FROM}
+      AUTH_SMTP_DISPLAY_NAME: ${AUTH_SMTP_DISPLAY_NAME:-TELCO RETENTION AI}
+      AUTH_SMTP_TIMEOUT: ${AUTH_SMTP_TIMEOUT:-5}
+      AUTH_SMTP_CA_FILE: /run/postfix-ca/ca.crt
+      AUTH_SMTP_USER: ''
+      AUTH_SMTP_PASSWORD: ''
+      AUTH_ALLOW_TEST_EMAIL: '0'
+    volumes:
+      - ${POSTFIX_SECRETS_DIR:?Définir POSTFIX_SECRETS_DIR}/ca.crt:/run/postfix-ca/ca.crt:ro
+    networks:
+      default:
+      accounts:
+      auth_proxy:
+      mail_submission:
+        ipv4_address: 172.29.44.2
+    depends_on:
+      postfix:
+        condition: service_healthy
+  postfix:
+    build: ./deploy/postfix
+    environment:
+      POSTFIX_HOSTNAME: ${POSTFIX_HOSTNAME:?Définir POSTFIX_HOSTNAME}
+      POSTFIX_DOMAIN: ${POSTFIX_DOMAIN:?Définir POSTFIX_DOMAIN}
+      POSTFIX_FROM: ${POSTFIX_FROM:?Définir POSTFIX_FROM}
+      POSTFIX_ENVELOPE_FROM: ${POSTFIX_ENVELOPE_FROM:?Définir POSTFIX_ENVELOPE_FROM}
+      POSTFIX_DKIM_SELECTOR: ${POSTFIX_DKIM_SELECTOR:?Définir POSTFIX_DKIM_SELECTOR}
+      POSTFIX_DELIVERY: direct
+      POSTFIX_SUBMISSION_IP: 172.29.44.3
+      POSTFIX_API_IP: 172.29.44.2
+    volumes:
+      - postfix_queue:/var/spool/postfix
+      - ${POSTFIX_SECRETS_DIR:?Définir POSTFIX_SECRETS_DIR}/tls.crt:/run/postfix-secrets/tls.crt:ro
+      - ${POSTFIX_SECRETS_DIR:?Définir POSTFIX_SECRETS_DIR}/tls.key:/run/postfix-secrets/tls.key:ro
+      - ${POSTFIX_SECRETS_DIR:?Définir POSTFIX_SECRETS_DIR}/dkim.key:/run/postfix-secrets/dkim.key:ro
+    networks:
+      mail_submission:
+        ipv4_address: 172.29.44.3
+      mail_egress:
+        gw_priority: 1
+    restart: unless-stopped
+volumes:
+  postfix_queue:
+networks:
+  mail_submission:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.44.0/24
+          ip_range: 172.29.44.128/25
+  mail_egress:

@@ -1,0 +1,28 @@
+name: mobile
+description: TELCO RETENTION AI pour Android.
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.13.0
+  http: ^1.7.0
+  flutter_secure_storage: 10.3.4
+  # Keep the Java implementation to avoid an extra CMake build on Android.
+  path_provider_android: 2.2.22
+  file_picker: 10.3.10
+  google_sign_in: ^7.2.0
+  intl: ^0.20.3
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo-transparent.png
+    - assets/google-logo.png

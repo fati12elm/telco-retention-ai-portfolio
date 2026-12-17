@@ -1,0 +1,75 @@
+services:
+  accounts-db:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_USER: telco
+      POSTGRES_DB: telco_accounts
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Définir AUTH_DB_PASSWORD dans .env}
+    volumes:
+      - accounts_data:/var/lib/postgresql/data
+    networks: [accounts]
+    healthcheck:
+      test: [CMD, pg_isready, -U, telco, -d, telco_accounts]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  accounts-migrate:
+    image: telco-accounts-api:local
+    build: .
+    command: [alembic, upgrade, head]
+    environment:
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Définir AUTH_DB_PASSWORD dans .env}
+    networks: [accounts]
+    depends_on:
+      accounts-db:
+        condition: service_healthy
+  api:
+    image: telco-accounts-api:local
+    environment:
+      TELCO_ACCOUNTS: '1'
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Définir AUTH_DB_PASSWORD dans .env}
+      AUTH_OTP_SECRET: ${AUTH_OTP_SECRET:?Définir AUTH_OTP_SECRET dans .env}
+      AUTH_ORIGIN: ${AUTH_ORIGIN:-http://127.0.0.1:8501}
+    command: [uvicorn, api.main:app, --host, 0.0.0.0, --port, '8000', --no-access-log, --forwarded-allow-ips, 172.29.43.250]
+    networks: [default, accounts, auth_proxy]
+    depends_on:
+      accounts-migrate:
+        condition: service_completed_successfully
+  web:
+    env_file: !reset []
+    ports: !reset []
+    environment:
+      TELCO_ACCOUNTS: '1'
+    command: [streamlit, run, webapp/app.py, --server.address=0.0.0.0, --server.port=8501, --server.headless=true, --server.baseUrlPath=espace, --client.showErrorDetails=none]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/espace/_stcore/health', timeout=3)"]
+    networks: [default, auth_proxy]
+  portal:
+    image: nginx:1.28.0-alpine
+    ports: !override ['127.0.0.1:8501:8080']
+    volumes:
+      - ./deploy/accounts/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      auth_proxy:
+        ipv4_address: 172.29.43.250
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/']
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+volumes:
+  accounts_data:
+networks:
+  accounts:
+    internal: true
+  auth_proxy:
+    ipam:
+      config:
+        - subnet: 172.29.43.0/24
