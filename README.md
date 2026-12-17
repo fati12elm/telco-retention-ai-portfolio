@@ -242,7 +242,13 @@ Le déploiement local sur Kind a été validé avec :
 Le score de prédiction de référence est resté identique
 avant et après le remplacement du pod.
 
+
 ### Application mobile
+
+**Démonstration vidéo de l'application Flutter**
+
+[🎬 Télécharger la vidéo (MP4 — 2 min 38 s)](https://github.com/fati12elm/telco-retention-ai-portfolio/releases/download/v1.0.0/TELCO-Mobile-Demo.mp4)
+
 
 Une application Flutter Android complète
 les interfaces web.
