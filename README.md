@@ -359,6 +359,8 @@ n'ont détecté aucun secret.
 
 ## Documentation
 
+[📊 Télécharger la présentation du projet — 37 diapositives](https://github.com/fati12elm/telco-retention-ai-portfolio/releases/download/v1.0.0/TELCO_RETENTION_AI.pptx)
+
 | Document | Description |
 |---|---|
 | [Guide technique](GUIDE_TECHNIQUE.md) | Guide détaillé de réalisation |
